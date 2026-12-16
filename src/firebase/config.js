@@ -1,5 +1,9 @@
-import { initializeApp, getApps } from 'firebase/app';
-import { getAuth } from 'firebase/auth';
+import { initializeApp, getApps, getApp } from 'firebase/app';
+import {
+  initializeAuth,
+  getAuth,
+  browserSessionPersistence,
+} from 'firebase/auth';
 import { getFirestore } from 'firebase/firestore';
 import { getStorage } from 'firebase/storage';
 
@@ -22,8 +26,23 @@ let db = null;
 let storage = null;
 
 if (isFirebaseConfigured) {
-  app = getApps().length ? getApps()[0] : initializeApp(firebaseConfig);
-  auth = getAuth(app);
+  const isAdminRoute =
+    typeof window !== 'undefined' &&
+    window.location.pathname.toLowerCase().startsWith('/admin');
+  const appName = isAdminRoute ? 'admin-portal' : 'student-portal';
+
+  app = getApps().some((a) => a.name === appName)
+    ? getApp(appName)
+    : initializeApp(firebaseConfig, appName);
+
+  try {
+    auth = initializeAuth(app, {
+      persistence: browserSessionPersistence,
+    });
+  } catch {
+    auth = getAuth(app);
+  }
+
   db = getFirestore(app);
   storage = getStorage(app);
 }

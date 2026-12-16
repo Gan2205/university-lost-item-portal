@@ -108,6 +108,16 @@ export function subscribeToAuth(callback) {
         fbUser.email === DEMO_CREDENTIALS.admin.email ||
         fbUser.email === toFirebaseAuthEmail(DEMO_CREDENTIALS.admin.identifier);
 
+      const onAdminSite = isAdminPortalPath();
+      if (onAdminSite && !isAdmin) {
+        callback(null);
+        return;
+      }
+      if (!onAdminSite && isAdmin) {
+        callback(null);
+        return;
+      }
+
       callback({
         uid: fbUser.uid,
         name: fbUser.displayName || fbUser.email?.split('@')[0] || 'Campus User',
