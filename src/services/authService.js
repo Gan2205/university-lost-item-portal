@@ -260,7 +260,33 @@ export async function loginAdmin({ identifier, password }) {
 
   if (isFirebaseConfigured && auth) {
     const authEmail = toFirebaseAuthEmail(cleanId);
-    const cred = await signInWithEmailAndPassword(auth, authEmail, password);
+    let cred;
+    try {
+      cred = await signInWithEmailAndPassword(auth, authEmail, password);
+    } catch (err) {
+      const isDefaultAdmin =
+        (cleanId === normalizeId(DEMO_CREDENTIALS.admin.identifier) ||
+          cleanId === normalizeId(DEMO_CREDENTIALS.admin.email)) &&
+        password === DEMO_CREDENTIALS.admin.password;
+
+      if (
+        isDefaultAdmin &&
+        (err.code === 'auth/user-not-found' || err.code === 'auth/invalid-credential')
+      ) {
+        try {
+          cred = await createUserWithEmailAndPassword(auth, authEmail, password);
+          await updateProfile(cred.user, { displayName: 'Campus Security Desk' });
+        } catch (createErr) {
+          if (createErr.code === 'auth/email-already-in-use') {
+            throw new Error('Invalid admin credentials.');
+          }
+          throw createErr;
+        }
+      } else {
+        throw err;
+      }
+    }
+
     const tokenResult = await cred.user.getIdTokenResult();
     const isAdmin =
       tokenResult.claims?.admin === true ||

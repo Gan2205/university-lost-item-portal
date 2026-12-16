@@ -116,10 +116,15 @@ export async function uploadReportImage(file, userId) {
   validateImageFile(file);
 
   if (isFirebaseConfigured && storage) {
-    const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
-    const storageRef = ref(storage, `reports/${userId}/${Date.now()}_${safeName}`);
-    await uploadBytes(storageRef, file);
-    return getDownloadURL(storageRef);
+    try {
+      const safeName = file.name.replace(/[^a-zA-Z0-9._-]/g, '_');
+      const storageRef = ref(storage, `reports/${userId}/${Date.now()}_${safeName}`);
+      await uploadBytes(storageRef, file);
+      return await getDownloadURL(storageRef);
+    } catch {
+      // Fallback to compressed data URL if Firebase Storage bucket is not activated
+      return compressImageToDataUrl(file, 600, 0.75);
+    }
   }
 
   // Demo Mode: resize & compress so uploaded photos fit reliably in localStorage

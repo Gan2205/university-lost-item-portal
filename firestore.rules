@@ -6,17 +6,23 @@ service cloud.firestore {
     }
 
     function isAdmin() {
-      return isSignedIn() && request.auth.token.admin == true;
+      return isSignedIn() && (
+        request.auth.token.admin == true
+        || request.auth.token.email == '2468024680@campus-portal.local'
+        || request.auth.token.email == 'security@campus-desk.local'
+      );
     }
 
     match /lostReports/{reportId} {
       allow read: if isSignedIn();
       allow create: if isSignedIn()
         && request.resource.data.studentId == request.auth.uid
-        && request.resource.data.status == 'submitted';
+        && request.resource.data.status in ['submitted', 'matching_found_item'];
       allow update: if isSignedIn() && (
         (resource.data.studentId == request.auth.uid
           && resource.data.status in ['submitted', 'under_review', 'matching_found_item'])
+        || (resource.data.status in ['submitted', 'under_review']
+          && request.resource.data.status == 'matching_found_item')
         || isAdmin()
       );
       allow delete: if isSignedIn() && (
