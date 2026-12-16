@@ -1,0 +1,43 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isSignedIn() && request.auth.token.admin == true;
+    }
+
+    match /lostReports/{reportId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.studentId == request.auth.uid
+        && request.resource.data.status == 'submitted';
+      allow update: if isSignedIn() && (
+        (resource.data.studentId == request.auth.uid
+          && resource.data.status in ['submitted', 'under_review', 'matching_found_item'])
+        || isAdmin()
+      );
+      allow delete: if isSignedIn() && (
+        (resource.data.studentId == request.auth.uid
+          && resource.data.status in ['submitted', 'under_review'])
+        || isAdmin()
+      );
+    }
+
+    match /foundReports/{reportId} {
+      allow read: if isSignedIn();
+      allow create: if isSignedIn()
+        && request.resource.data.finderId == request.auth.uid;
+      allow update, delete: if isSignedIn() && (
+        resource.data.finderId == request.auth.uid || isAdmin()
+      );
+    }
+
+    match /notifications/{notificationId} {
+      allow read, update: if isSignedIn() && resource.data.userId == request.auth.uid;
+      allow create: if isSignedIn();
+    }
+  }
+}
